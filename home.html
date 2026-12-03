@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Smart Queue — Choose a Department{% endblock %}
+{% block body_class %}visitor-wrap{% endblock %}
+{% block content %}
+<div class="visitor-header">
+  <div class="brand"><i class="bi bi-diagram-3-fill"></i> Smart Queue</div>
+  <p class="text-muted mb-0">Register for a token and track your place in line — no physical standing required.</p>
+</div>
+<div class="visitor-container">
+  <div class="d-flex flex-wrap justify-content-end gap-2 mb-3">
+    <a href="{{ url_for('visitor.track_lookup') }}" class="btn btn-outline-primary btn-sm rounded-pill px-3">
+      <i class="bi bi-search"></i> Track my token
+    </a>
+    <a href="{{ url_for('staff_auth.portal_select') }}" class="btn btn-outline-secondary btn-sm rounded-pill px-3" title="Staff Login">
+    🔐
+</a>
+  </div>
+  <div class="row g-3">
+    {% set icons = {'hospital':'bi-heart-pulse-fill','bank':'bi-bank2','restaurant':'bi-cup-hot-fill','government':'bi-bank'} %}
+    {% for d in departments %}
+    <div class="col-6 col-md-3">
+      <div class="dept-card dept-card--static">
+        <div class="icon"><i class="bi {{ icons.get(d['department_code'], 'bi-building') }}"></i></div>
+        <h3>{{ d['department_name'] }}</h3>
+        <p>{{ d['description'] or 'Tap to register' }}</p>
+        {% set svc = services_by_dept.get(d['id'], []) %}
+        {% if svc %}
+        <p class="dept-services">{{ svc|join(', ') }}</p>
+        {% endif %}
+        <div class="d-grid gap-2 mt-2">
+          <a href="{{ url_for('visitor.register', dept_code=d['department_code']) }}" class="btn btn-primary btn-sm">
+            <i class="bi bi-ticket-perforated"></i> Register / Get Token
+          </a>
+          <a href="{{ url_for('visitor.track_lookup') }}" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-search"></i> Track Token
+          </a>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

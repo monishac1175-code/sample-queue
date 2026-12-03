@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}{{ dept['department_name'] }} Staff Login{% endblock %}
+{% block body_class %}login-wrap{% endblock %}
+{% block content %}
+<div class="login-card">
+  <div class="text-center mb-4">
+    <div class="fw-bold fs-4" style="color:var(--navy)"><i class="bi bi-diagram-3-fill" style="color:var(--teal)"></i> Smart Queue</div>
+    <div class="text-muted small">{{ dept['department_name'] }} Staff Portal</div>
+  </div>
+  <form method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+    <div class="mb-3">
+      <label class="form-label fw-semibold small">Username</label>
+      <input type="text" name="username" class="form-control" required autofocus>
+    </div>
+    <div class="mb-4">
+      <label class="form-label fw-semibold small">Password</label>
+      <input type="password" name="password" class="form-control" required>
+    </div>
+    <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold">Sign In to {{ dept['department_name'] }}</button>
+  </form>
+  <p class="text-muted small text-center mt-3 mb-0">
+    <a href="{{ url_for('staff_auth.portal_select') }}" class="text-decoration-none">&larr; Choose a different department</a>
+  </p>
+  <p class="text-muted small text-center mt-1 mb-0">
+    <a href="{{ url_for('visitor.home') }}" class="text-decoration-none">Back to visitor site</a>
+  </p>
+  <p class="text-muted small text-center mt-3 mb-0">
+    No account yet? <a href="{{ url_for('staff_auth.setup', dept_code=dept['department_code']) }}" class="text-decoration-none">First-time setup</a>
+  </p>
+</div>
+{% endblock %}

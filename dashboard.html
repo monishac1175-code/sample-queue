@@ -1,0 +1,200 @@
+{% extends "staff/_shell.html" %}
+{% block title %}{{ dept['department_name'] }} Dashboard{% endblock %}
+{% set active_nav = 'dashboard' %}
+{% block page_title %}{{ dept['department_name'] }} Dashboard{% endblock %}
+{% block staff_content %}
+<div id="deptRoot" data-dept="{{ dept['department_code'] }}">
+
+<div class="now-next-bar mb-3">
+  <div class="nn-block">
+    <div class="nn-label">NOW</div>
+    <div class="nn-value" id="currentTokenLbl">{{ current_token }}</div>
+  </div>
+  <div class="nn-divider"></div>
+  <div class="nn-block">
+    <div class="nn-label">NEXT</div>
+    <div class="nn-value" id="nextTokenLbl">{{ next_token }}</div>
+  </div>
+  <div class="nn-source">
+    Source: <b>{{ 'External API' if live_source == 'api' else 'Internal Queue' }}</b>
+    {% if live_updated_at %}&middot; Updated {{ live_updated_at }}{% endif %}
+  </div>
+</div>
+
+<div class="row g-3 mb-2" id="statCards">
+  {% set cards = [
+    ('Total', overview.total, 'bi-collection'),
+    ('Waiting', overview.waiting, 'bi-hourglass-split'),
+    ('Called / Serving', overview.called + overview.serving, 'bi-megaphone'),
+    ('Completed Today', overview.completed_today, 'bi-check-circle'),
+    ('No-Shows', overview.no_show, 'bi-x-circle'),
+    ('Avg Wait (min)', overview.average_waiting_minutes, 'bi-stopwatch'),
+  ] %}
+  {% for label, value, icon in cards %}
+  <div class="col-6 col-md-4 col-xl-2">
+    <div class="stat-card">
+      <div class="icon-badge"><i class="bi {{ icon }}"></i></div>
+      <div class="num">{{ value }}</div>
+      <div class="lbl">{{ label }}</div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="row g-3 mt-1">
+  <div class="col-lg-7">
+    <div class="panel">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold mb-0" style="color:var(--navy)">Queue Management</h6>
+        <a href="{{ url_for('staff.registrations', dept_code=dept['department_code']) }}" class="btn btn-sm btn-outline-primary">
+          <i class="bi bi-table"></i> All Registrations
+        </a>
+      </div>
+      <form method="post" action="{{ url_for('staff.call_next', dept_code=dept['department_code']) }}" class="mb-3">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+        <button class="btn btn-primary w-100 py-2 fw-semibold"><i class="bi bi-megaphone-fill"></i> Call Next Token</button>
+      </form>
+
+      <div class="queue-list" id="queueList">
+        {% for t in waiting_queue %}
+        <div class="queue-item">
+          <div class="d-flex align-items-center gap-3">
+            <span class="tnum">{{ t['token_number'] }}</span>
+            <div>
+              <div class="small fw-semibold">{{ t['visitor_name'] }}</div>
+              <div class="small text-muted">{{ t['category_name'] }}</div>
+            </div>
+          </div>
+          <div class="d-flex align-items-center gap-2">
+            <span class="badge-status" style="background:{{ STATUS_COLORS[t['status']] }}">{{ t['status'] }}</span>
+            <div class="dropdown">
+              <button class="btn btn-sm btn-light" data-bs-toggle="dropdown"><i class="bi bi-three-dots-vertical"></i></button>
+              <ul class="dropdown-menu dropdown-menu-end">
+                {% if t['status'] == 'WAITING' %}
+                <li><form method="post" action="{{ url_for('staff.set_status', dept_code=dept['department_code'], token_id=t['id']) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                  <input type="hidden" name="status" value="CALLED">
+                  <button class="dropdown-item">Call</button></form></li>
+                {% endif %}
+                {% if t['status'] == 'CALLED' %}
+                <li><form method="post" action="{{ url_for('staff.set_status', dept_code=dept['department_code'], token_id=t['id']) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                  <input type="hidden" name="status" value="SERVING">
+                  <button class="dropdown-item">Mark Serving</button></form></li>
+                <li><form method="post" action="{{ url_for('staff.recall', dept_code=dept['department_code'], token_id=t['id']) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                  <button class="dropdown-item">Recall</button></form></li>
+                {% endif %}
+                {% if t['status'] == 'SERVING' %}
+                <li><form method="post" action="{{ url_for('staff.set_status', dept_code=dept['department_code'], token_id=t['id']) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                  <input type="hidden" name="status" value="COMPLETED">
+                  <button class="dropdown-item">Mark Complete</button></form></li>
+                <li><form method="post" action="{{ url_for('staff.recall', dept_code=dept['department_code'], token_id=t['id']) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                  <button class="dropdown-item">Recall</button></form></li>
+                {% endif %}
+                {% if t['status'] in ('WAITING','CALLED') %}
+                <li><form method="post" action="{{ url_for('staff.set_status', dept_code=dept['department_code'], token_id=t['id']) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                  <input type="hidden" name="status" value="NO-SHOW">
+                  <button class="dropdown-item text-danger">Mark No-Show</button></form></li>
+                {% endif %}
+              </ul>
+            </div>
+          </div>
+        </div>
+        {% else %}
+        <div class="empty-state"><i class="bi bi-inbox"></i>No visitors currently waiting, called or being served.</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="panel">
+      <h6 class="fw-bold mb-3" style="color:var(--navy)">Service Categories</h6>
+      <form method="post" action="{{ url_for('staff.add_category', dept_code=dept['department_code']) }}" class="d-flex gap-2 mb-3">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+        <input type="text" name="category_name" class="form-control form-control-sm" placeholder="New category name" required>
+        <button class="btn btn-sm btn-primary">Add</button>
+      </form>
+      <div class="table-responsive" style="max-height:260px; overflow-y:auto;">
+        <table class="table table-sm align-middle">
+          <tbody>
+            {% for c in categories %}
+            <tr>
+              <td>
+                <form method="post" action="{{ url_for('staff.rename_category', dept_code=dept['department_code'], cat_id=c['id']) }}" class="d-flex gap-1">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                  <input type="text" name="category_name" value="{{ c['category_name'] }}" class="form-control form-control-sm border-0 bg-transparent p-0">
+                  <button class="btn btn-sm btn-link p-0"><i class="bi bi-pencil-square"></i></button>
+                </form>
+              </td>
+              <td class="text-end">
+                <form method="post" action="{{ url_for('staff.toggle_category', dept_code=dept['department_code'], cat_id=c['id']) }}">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                  <button class="btn btn-sm {{ 'btn-outline-success' if not c['is_active'] else 'btn-outline-secondary' }}">
+                    {{ 'Activate' if not c['is_active'] else 'Deactivate' }}
+                  </button>
+                </form>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="d-flex justify-content-end mt-4 mb-2">
+  <select id="rangeSelect" class="form-select form-select-sm" style="width:auto">
+    <option value="7d" selected>Last 7 days</option>
+    <option value="30d">Last 30 days</option>
+    <option value="today">Today</option>
+    <option value="month">This month</option>
+  </select>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-6"><div class="chart-card"><h6>Daily Registration Trend</h6><canvas id="chDaily"></canvas></div></div>
+  <div class="col-lg-6"><div class="chart-card"><h6>Queue Status Distribution</h6><canvas id="chStatus"></canvas></div></div>
+</div>
+
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+const deptCode = document.getElementById("deptRoot").dataset.dept;
+let charts = {};
+function destroyAll() { Object.values(charts).forEach(c => c && c.destroy()); charts = {}; }
+
+async function loadCharts() {
+  destroyAll();
+  const range = document.getElementById("rangeSelect").value;
+  const res = await fetch(`/staff/${deptCode}/api/charts?range=${range}`);
+  const d = await res.json();
+  charts.daily = makeLineChart(document.getElementById("chDaily"), d.daily_trend.labels, d.daily_trend.values, "Registrations", "#b45309");
+  charts.status = makeDoughnutChart(document.getElementById("chStatus"), d.status_distribution.labels, d.status_distribution.values, STATUS_COLORS);
+}
+
+document.getElementById("rangeSelect").addEventListener("change", loadCharts);
+loadCharts();
+
+// Live NOW/NEXT + stat polling (keeps Call Next / status changes visible
+// across staff members in this department without a manual page refresh).
+async function pollLive() {
+  try {
+    const res = await fetch(`/staff/${deptCode}/api/live-summary`);
+    if (!res.ok) return;
+    const d = await res.json();
+    document.getElementById("currentTokenLbl").textContent = d.current_token;
+    document.getElementById("nextTokenLbl").textContent = d.next_token;
+  } catch (e) { /* keep last known state */ }
+}
+setInterval(pollLive, 5000);
+setInterval(loadCharts, 30000);
+</script>
+{% endblock %}

@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Tracking {{ info.token_number }}{% endblock %}
+{% block body_class %}visitor-wrap{% endblock %}
+{% block content %}
+<div class="visitor-header">
+  <div class="brand"><i class="bi bi-diagram-3-fill"></i> Smart Queue</div>
+</div>
+<div class="visitor-container" style="max-width: 520px;" id="trackRoot" data-code="{{ tracking_code }}">
+
+  <div id="calledBanner" class="called-banner mb-3 {% if info.status != 'CALLED' %}d-none{% endif %}">
+    <i class="bi bi-megaphone-fill"></i> YOUR TOKEN HAS BEEN CALLED! PLEASE PROCEED FOR SERVICE.
+  </div>
+
+  <div class="token-hero mb-3">
+    <div class="label">Token Number</div>
+    <div class="token-number" id="tokenNumber">{{ info.token_number }}</div>
+    <div class="mt-2"><span class="status-pill" id="statusPill" style="background:{{ STATUS_COLORS[info.status] }}">{{ info.status }}</span></div>
+  </div>
+
+  <div class="row g-3 mb-3">
+    <div class="col-6">
+      <div class="panel text-center py-3">
+        <div class="text-muted small">Now Serving</div>
+        <div class="fs-4 fw-bold" style="color:var(--navy)" id="currentToken">{{ info.current_token or '--' }}</div>
+      </div>
+    </div>
+    <div class="col-6">
+      <div class="panel text-center py-3">
+        <div class="text-muted small">Next Up</div>
+        <div class="fs-4 fw-bold" style="color:var(--navy)" id="nextToken">{{ info.next_token or '--' }}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel mb-3">
+    <div class="stat-row"><span class="k">Department</span><span class="v">{{ info.department_name }}</span></div>
+    <div class="stat-row"><span class="k">Service</span><span class="v">{{ info.service_category }}</span></div>
+    <div class="stat-row"><span class="k">People Ahead</span><span class="v" id="peopleAhead">{{ info.people_ahead }}</span></div>
+    <div class="stat-row"><span class="k">Queue Position</span><span class="v" id="queuePosition">{{ info.queue_position or '-' }}</span></div>
+    <div class="stat-row"><span class="k">Estimated Wait</span><span class="v" id="estWait">{{ info.estimated_waiting_time }} min</span></div>
+    <div class="stat-row"><span class="k">Registered</span><span class="v">{{ info.registered_at }}</span></div>
+    <div class="stat-row"><span class="k">Called At</span><span class="v" id="calledAt">{{ info.called_at or '-' }}</span></div>
+    <div class="stat-row"><span class="k">Serving Since</span><span class="v" id="servingAt">{{ info.serving_at or '-' }}</span></div>
+    <div class="stat-row"><span class="k">Completed At</span><span class="v" id="completedAt">{{ info.completed_at or '-' }}</span></div>
+  </div>
+
+  <a href="{{ url_for('visitor.home') }}" class="btn btn-outline-secondary w-100 py-2">Back to Home</a>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+const STATUS_COLORS = {{ STATUS_COLORS|tojson }};
+const code = document.getElementById("trackRoot").dataset.code;
+
+function applyUpdate(info) {
+  document.getElementById("tokenNumber").textContent = info.token_number;
+  const pill = document.getElementById("statusPill");
+  pill.textContent = info.status;
+  pill.style.background = STATUS_COLORS[info.status] || "#64748b";
+  document.getElementById("currentToken").textContent = info.current_token || "--";
+  document.getElementById("nextToken").textContent = info.next_token || "--";
+  document.getElementById("peopleAhead").textContent = info.people_ahead;
+  document.getElementById("queuePosition").textContent = info.queue_position || "-";
+  document.getElementById("estWait").textContent = info.estimated_waiting_time + " min";
+  document.getElementById("calledAt").textContent = info.called_at || "-";
+  document.getElementById("servingAt").textContent = info.serving_at || "-";
+  document.getElementById("completedAt").textContent = info.completed_at || "-";
+  const banner = document.getElementById("calledBanner");
+  banner.classList.toggle("d-none", info.status !== "CALLED");
+}
+
+async function poll() {
+  try {
+    const res = await fetch(`/api/track/${code}`);
+    if (!res.ok) return;
+    const data = await res.json();
+    applyUpdate(data);
+  } catch (e) { /* keep last known state on a transient network error */ }
+}
+
+setInterval(poll, 4000);
+</script>
+{% endblock %}

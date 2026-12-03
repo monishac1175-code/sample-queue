@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Token Confirmed — {{ info.token_number }}{% endblock %}
+{% block body_class %}visitor-wrap{% endblock %}
+{% block content %}
+<div class="visitor-header">
+  <div class="brand"><i class="bi bi-diagram-3-fill"></i> Smart Queue</div>
+</div>
+<div class="visitor-container" style="max-width: 520px;">
+  <div class="token-hero mb-3">
+    <div class="label">Your Token Number</div>
+    <div class="token-number">{{ info.token_number }}</div>
+    <div class="mt-2"><span class="status-pill" style="background:{{ STATUS_COLORS[info.status] }}">{{ info.status }}</span></div>
+  </div>
+  <div class="panel mb-3">
+    <div class="stat-row"><span class="k">Department</span><span class="v">{{ info.department_name }}</span></div>
+    <div class="stat-row"><span class="k">Service</span><span class="v">{{ info.service_category }}</span></div>
+    <div class="stat-row"><span class="k">Registered At</span><span class="v">{{ info.registered_at }}</span></div>
+    <div class="stat-row"><span class="k">Estimated Wait</span><span class="v">{{ info.estimated_waiting_time }} min</span></div>
+  </div>
+  <div class="alert alert-info small">
+    <i class="bi bi-envelope"></i>
+    We will email you at your registered email address when your token is next.
+  </div>
+  <div class="d-grid gap-2">
+    <a href="{{ url_for('visitor.track', tracking_code=tracking_code) }}" class="btn btn-primary py-2 fw-semibold">
+      <i class="bi bi-eye"></i> Track My Queue
+    </a>
+    <a href="{{ url_for('visitor.home') }}" class="btn btn-outline-secondary py-2">Register Another Visitor</a>
+  </div>
+  <p class="text-muted small text-center mt-3">
+    Save this link to track your token any time:<br>
+    <code>{{ request.url_root }}track/{{ tracking_code }}</code>
+  </p>
+</div>
+{% endblock %}

@@ -1,0 +1,101 @@
+{% extends "staff/_shell.html" %}
+{% block title %}{{ dept['department_name'] }} — Registrations{% endblock %}
+{% set active_nav = 'registrations' %}
+{% block page_title %}{{ dept['department_name'] }} — Registrations{% endblock %}
+{% block staff_content %}
+
+<div class="panel mb-3">
+  <form method="get" class="row g-2 align-items-end">
+    <div class="col-md-3">
+      <label class="form-label small text-muted mb-1">Search</label>
+      <input type="text" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="Token, name, mobile or email">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small text-muted mb-1">Status</label>
+      <select name="status" class="form-select form-select-sm">
+        <option value="">All</option>
+        {% for s in ['WAITING','CALLED','SERVING','COMPLETED','NO-SHOW'] %}
+        <option value="{{ s }}" {{ 'selected' if status==s else '' }}>{{ s }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small text-muted mb-1">Category</label>
+      <select name="category_id" class="form-select form-select-sm">
+        <option value="">All</option>
+        {% for c in categories %}
+        <option value="{{ c['id'] }}" {{ 'selected' if category_id==c['id']|string else '' }}>{{ c['category_name'] }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small text-muted mb-1">From</label>
+      <input type="date" name="date_from" value="{{ date_from }}" class="form-control form-control-sm">
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small text-muted mb-1">To</label>
+      <input type="date" name="date_to" value="{{ date_to }}" class="form-control form-control-sm">
+    </div>
+    <div class="col-md-1">
+      <button class="btn btn-sm btn-primary w-100"><i class="bi bi-funnel"></i></button>
+    </div>
+  </form>
+</div>
+
+<div class="panel">
+  <div class="d-flex justify-content-between align-items-center mb-2">
+    <span class="text-muted small">{{ total }} record(s)</span>
+    <select class="form-select form-select-sm" style="width:auto" onchange="location.href=updateParam('sort', this.value)">
+      <option value="created_at_desc" {{ 'selected' if sort=='created_at_desc' else '' }}>Newest First</option>
+      <option value="created_at_asc" {{ 'selected' if sort=='created_at_asc' else '' }}>Oldest First</option>
+      <option value="token_asc" {{ 'selected' if sort=='token_asc' else '' }}>Token (Low-High)</option>
+      <option value="token_desc" {{ 'selected' if sort=='token_desc' else '' }}>Token (High-Low)</option>
+      <option value="status" {{ 'selected' if sort=='status' else '' }}>Status</option>
+    </select>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-hover">
+      <thead>
+        <tr><th>Token</th><th>Visitor</th><th>Email</th><th>Category</th><th>Status</th><th>Registered</th><th>Called</th><th>Completed</th></tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        <tr>
+          <td class="fw-bold">{{ r['token_number'] }}</td>
+          <td>{{ r['visitor_name'] }}</td>
+          <td class="small">{{ r['visitor_email'] or '-' }}</td>
+          <td>{{ r['category_name'] }}</td>
+          <td><span class="badge-status" style="background:{{ STATUS_COLORS[r['status']] }}">{{ r['status'] }}</span></td>
+          <td class="small">{{ r['created_at'] }}</td>
+          <td class="small">{{ r['called_at'] or '-' }}</td>
+          <td class="small">{{ r['completed_at'] or '-' }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8"><div class="empty-state"><i class="bi bi-inbox"></i>No registrations match these filters.</div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if total_pages > 1 %}
+  <nav class="d-flex justify-content-center mt-3">
+    <ul class="pagination pagination-sm">
+      {% for p in range(1, total_pages + 1) %}
+      <li class="page-item {{ 'active' if p==page else '' }}">
+        <a class="page-link" href="{{ url_for('staff.registrations', dept_code=dept['department_code'], q=q, status=status, category_id=category_id, date_from=date_from, date_to=date_to, sort=sort, page=p) }}">{{ p }}</a>
+      </li>
+      {% endfor %}
+    </ul>
+  </nav>
+  {% endif %}
+</div>
+
+{% endblock %}
+{% block extra_scripts %}
+<script>
+function updateParam(key, val) {
+  const u = new URL(window.location);
+  u.searchParams.set(key, val);
+  return u.pathname + u.search;
+}
+</script>
+{% endblock %}

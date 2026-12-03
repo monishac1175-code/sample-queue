@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block body_class %}staff-body{% endblock %}
+{% block content %}
+<div class="staff-shell">
+  <aside class="sidebar" id="staffSidebar">
+    <div class="brand"><i class="bi bi-diagram-3-fill"></i> Smart Queue</div>
+    <div class="dept-pill"><i class="bi {{ {'hospital':'bi-heart-pulse-fill','bank':'bi-bank2','restaurant':'bi-cup-hot-fill','government':'bi-bank'}.get(dept['department_code'], 'bi-building') }}"></i> {{ dept['department_name'] }}</div>
+
+    <div class="nav-section-label">{{ dept['department_name'] }}</div>
+    <a href="{{ url_for('staff.dashboard', dept_code=dept['department_code']) }}" class="nav-link {{ 'active' if active_nav=='dashboard' else '' }}"><i class="bi bi-grid-1x2-fill"></i> Dashboard</a>
+    <a href="{{ url_for('staff.registrations', dept_code=dept['department_code']) }}" class="nav-link {{ 'active' if active_nav=='registrations' else '' }}"><i class="bi bi-table"></i> Registrations</a>
+    <a href="{{ url_for('staff.reports_page', dept_code=dept['department_code']) }}" class="nav-link {{ 'active' if active_nav=='reports' else '' }}"><i class="bi bi-file-earmark-bar-graph"></i> Reports</a>
+    <a href="{{ url_for('staff.settings', dept_code=dept['department_code']) }}" class="nav-link {{ 'active' if active_nav=='settings' else '' }}"><i class="bi bi-gear-fill"></i> Settings</a>
+
+    <div class="nav-section-label">Session</div>
+    <a href="{{ url_for('staff_auth.portal_select') }}" class="nav-link"><i class="bi bi-arrow-left-right"></i> Switch Department</a>
+    <a href="{{ url_for('staff_auth.logout', dept_code=dept['department_code']) }}" class="nav-link"><i class="bi bi-box-arrow-right"></i> Logout ({{ dept['department_name'] }} only)</a>
+  </aside>
+
+  <div class="main-area">
+    <div class="topbar">
+      <div class="d-flex align-items-center gap-3">
+        <button class="btn btn-sm btn-light d-md-none" id="sidebarToggle"><i class="bi bi-list"></i></button>
+        <h1>{% block page_title %}Dashboard{% endblock %}</h1>
+      </div>
+      <div class="text-muted small"><i class="bi bi-person-circle"></i> {{ g.staff['username'] }} &middot; {{ g.staff['role']|capitalize }}</div>
+    </div>
+    <div class="content-area">
+      {% block staff_content %}{% endblock %}
+    </div>
+  </div>
+</div>
+{% endblock %}

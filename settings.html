@@ -1,0 +1,50 @@
+{% extends "staff/_shell.html" %}
+{% block title %}{{ dept['department_name'] }} — Settings{% endblock %}
+{% set active_nav = 'settings' %}
+{% block page_title %}{{ dept['department_name'] }} — Settings{% endblock %}
+{% block staff_content %}
+
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="panel">
+      <h6 class="fw-bold mb-3" style="color:var(--navy)">Department</h6>
+      <table class="table table-sm">
+        <tbody>
+          <tr><th class="text-muted small">Name</th><td>{{ dept['department_name'] }}</td></tr>
+          <tr><th class="text-muted small">Code</th><td><code>{{ dept['department_code'] }}</code></td></tr>
+          <tr><th class="text-muted small">Token Prefix</th><td>{{ dept['token_prefix'] }}-###</td></tr>
+        </tbody>
+      </table>
+      <p class="text-muted small mb-0">Service categories are managed from the Dashboard page.</p>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="panel">
+      <h6 class="fw-bold mb-3" style="color:var(--navy)">{{ dept['department_name'] }} Staff Accounts</h6>
+      <p class="text-muted small">Only staff assigned to {{ dept['department_name'] }} appear here — accounts are never shared across departments.</p>
+      <table class="table table-sm mb-3">
+        <thead><tr><th>Username</th><th>Role</th><th>Created</th></tr></thead>
+        <tbody>
+          {% for s in staff_members %}
+          <tr><td>{{ s['username'] }}</td><td>{{ s['role']|capitalize }}</td><td class="small">{{ s['created_at'] }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <form method="post" action="{{ url_for('staff.add_staff', dept_code=dept['department_code']) }}" class="row g-2">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+        <div class="col-4"><input type="text" name="username" class="form-control form-control-sm" placeholder="Username" required minlength="3"></div>
+        <div class="col-4"><input type="password" name="password" class="form-control form-control-sm" placeholder="Password" required minlength="8"></div>
+        <div class="col-2">
+          <select name="role" class="form-select form-select-sm">
+            <option value="staff">Staff</option>
+            <option value="admin">Admin</option>
+          </select>
+        </div>
+        <div class="col-2"><button class="btn btn-sm btn-primary w-100">Add</button></div>
+      </form>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

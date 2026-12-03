@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Register — {{ department['department_name'] }}{% endblock %}
+{% block body_class %}visitor-wrap{% endblock %}
+{% block content %}
+<div class="visitor-header">
+  <div class="brand"><i class="bi bi-diagram-3-fill"></i> Smart Queue</div>
+</div>
+<div class="visitor-container" style="max-width: 560px;">
+  <a href="{{ url_for('visitor.home') }}" class="text-decoration-none text-muted small mb-3 d-inline-block">
+    <i class="bi bi-arrow-left"></i> Back to departments
+  </a>
+  <div class="panel">
+    <h4 class="fw-bold" style="color:var(--navy)">{{ department['department_name'] }} Registration</h4>
+    <p class="text-muted small mb-4">Fill in your details to receive a queue token.</p>
+
+    {% if categories|length == 0 %}
+      <div class="empty-state"><i class="bi bi-exclamation-circle"></i>No service categories are currently available for this department. Please check back later.</div>
+    {% else %}
+    <form method="post" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+      <div class="mb-3">
+        <label class="form-label fw-semibold small">Full Name</label>
+        <input type="text" name="name" class="form-control" value="{{ form.get('name','') }}" required minlength="2" placeholder="e.g. Priya Sharma">
+      </div>
+      <div class="mb-3">
+        <label class="form-label fw-semibold small">Mobile Number</label>
+        <input type="tel" name="mobile" class="form-control" value="{{ form.get('mobile','') }}" required pattern="[0-9]{7,15}" placeholder="e.g. 9876543210">
+      </div>
+      <div class="mb-3">
+        <label class="form-label fw-semibold small">Email Address</label>
+        <input type="email" name="email" class="form-control" value="{{ form.get('email','') }}" required maxlength="254" placeholder="e.g. customer@gmail.com">
+        <div class="form-text">We will email you when your token is next.</div>
+      </div>
+      <div class="mb-4">
+        <label class="form-label fw-semibold small">Service Category</label>
+        <select name="service_category_id" class="form-select" required>
+          <option value="" disabled {% if not form.get('service_category_id') %}selected{% endif %}>Select a service</option>
+          {% for c in categories %}
+          <option value="{{ c['id'] }}" {% if form.get('service_category_id')|string == c['id']|string %}selected{% endif %}>{{ c['category_name'] }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button type="submit" class="btn btn-primary w-100 py-2 fw-semibold rounded-3">
+        <i class="bi bi-ticket-perforated"></i> Get My Token
+      </button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

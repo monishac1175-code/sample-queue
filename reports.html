@@ -1,0 +1,65 @@
+{% extends "staff/_shell.html" %}
+{% block title %}{{ dept['department_name'] }} — Reports{% endblock %}
+{% set active_nav = 'reports' %}
+{% block page_title %}{{ dept['department_name'] }} — Reports & Exports{% endblock %}
+{% block staff_content %}
+
+<div class="panel">
+  <h6 class="fw-bold mb-3" style="color:var(--navy)">Generate a {{ dept['department_name'] }} Report</h6>
+  <p class="text-muted small">Every export below contains only {{ dept['department_name'] }} records — reports never mix data between departments.</p>
+  <form method="get" action="{{ url_for('staff.export_report', dept_code=dept['department_code']) }}" class="row g-3 align-items-end" id="reportForm">
+    <div class="col-md-3">
+      <label class="form-label small text-muted mb-1">Quick Range</label>
+      <select class="form-select" id="quickRange">
+        <option value="today">Today</option>
+        <option value="7d" selected>Last 7 days</option>
+        <option value="30d">Last 30 days</option>
+        <option value="month">This month</option>
+        <option value="custom">Custom</option>
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small text-muted mb-1">Start Date</label>
+      <input type="date" name="start" id="startDate" class="form-control">
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small text-muted mb-1">End Date</label>
+      <input type="date" name="end" id="endDate" class="form-control">
+    </div>
+    <div class="col-md-12 d-flex gap-2">
+      <button type="submit" name="format" value="csv" class="btn btn-outline-primary"><i class="bi bi-filetype-csv"></i> Export CSV</button>
+      <button type="submit" name="format" value="pdf" class="btn btn-primary"><i class="bi bi-filetype-pdf"></i> Export PDF</button>
+    </div>
+  </form>
+</div>
+
+<div class="row g-3 mt-1">
+  <div class="col-md-4">
+    <div class="panel"><h6 class="fw-bold" style="color:var(--navy)">Daily Reports</h6><p class="text-muted small mb-0">Pick "Today" above and export. Includes per-token timestamps and a summary line.</p></div>
+  </div>
+  <div class="col-md-4">
+    <div class="panel"><h6 class="fw-bold" style="color:var(--navy)">Weekly / Monthly Reports</h6><p class="text-muted small mb-0">Use "Last 7 days", "Last 30 days" or "This month" for rollups across a period.</p></div>
+  </div>
+  <div class="col-md-4">
+    <div class="panel"><h6 class="fw-bold" style="color:var(--navy)">Service-wise Detail</h6><p class="text-muted small mb-0">Each exported row shows its service category and full status timeline.</p></div>
+  </div>
+</div>
+
+{% endblock %}
+{% block extra_scripts %}
+<script>
+function setDates(range) {
+  const today = new Date();
+  const fmt = d => d.toISOString().slice(0,10);
+  let start = new Date(today), end = new Date(today);
+  if (range === "7d") start.setDate(today.getDate() - 6);
+  if (range === "30d") start.setDate(today.getDate() - 29);
+  if (range === "month") start = new Date(today.getFullYear(), today.getMonth(), 1);
+  document.getElementById("startDate").value = fmt(start);
+  document.getElementById("endDate").value = fmt(end);
+}
+const sel = document.getElementById("quickRange");
+sel.addEventListener("change", () => { if (sel.value !== "custom") setDates(sel.value); });
+setDates("7d");
+</script>
+{% endblock %}
